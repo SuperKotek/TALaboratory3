@@ -67,13 +67,20 @@
   <section class="panel chart">
     <h4>Активность за 7 дней</h4>
     {% set peak = [stats|map(attribute='count')|max, 1]|max %}
+    {% set ns = namespace(pts=[]) %}
+    {% for s in stats %}
+      {% set ns.pts = ns.pts + ['%.1f,%.1f' % (50 + loop.index0 * 95, 100 - s.count / peak * 70)] %}
+    {% endfor %}
     <svg viewBox="0 0 680 130" role="img" aria-label="График активности">
+      <line x1="10" y1="100" x2="670" y2="100" stroke="currentColor" stroke-opacity=".25"/>
+      <polyline points="{{ ns.pts|join(' ') }}" fill="none" stroke="#7a5c99" stroke-width="3"
+                stroke-linejoin="round" stroke-linecap="round"/>
       {% for s in stats %}
-        {% set h = s.count / peak * 78 %}
-        {% set x = 20 + loop.index0 * 95 %}
-        <rect x="{{ x }}" y="{{ 100 - h }}" width="60" height="{{ h }}" rx="3" fill="#7a5c99"/>
-        <text x="{{ x + 30 }}" y="{{ 95 - h }}" text-anchor="middle" font-size="13" fill="currentColor">{{ s.count }}</text>
-        <text x="{{ x + 30 }}" y="120" text-anchor="middle" font-size="12" fill="currentColor">{{ s.label }}</text>
+        {% set x = 50 + loop.index0 * 95 %}
+        {% set y = 100 - s.count / peak * 70 %}
+        <circle cx="{{ x }}" cy="{{ y }}" r="5" fill="#7a5c99"/>
+        <text x="{{ x }}" y="{{ y - 10 }}" text-anchor="middle" font-size="13" fill="currentColor">{{ s.count }}</text>
+        <text x="{{ x }}" y="120" text-anchor="middle" font-size="12" fill="currentColor">{{ s.label }}</text>
       {% endfor %}
     </svg>
   </section>
