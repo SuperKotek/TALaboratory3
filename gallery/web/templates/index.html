@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<main>
+  <section class="panel">
+    <form method="get" action="/" class="search">
+      <input type="search" name="q" value="{{ q }}" placeholder="Поиск по названию, художнику, стилю, залу…">
+      <button type="submit">Найти</button>
+    </form>
+    {% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}
+    {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>ID</th><th>Название</th><th>Художник</th><th>Год</th><th>Стиль</th><th>Зал</th></tr></thead>
+        <tbody>
+        {% for a in artworks %}
+          <tr class="{{ 'sel' if current and current.id == a.id else '' }}"
+              onclick="location.href='/?selected={{ a.id }}&q={{ q|urlencode }}'">
+            <td>{% if a.image_file %}<img class="thumb" src="/media/{{ a.image_file }}" alt="">{% endif %}</td>
+            <td>{{ a.id }}</td>
+            <td><a href="/?selected={{ a.id }}&q={{ q|urlencode }}">{{ a.title }}</a></td>
+            <td>{{ a.artist }}</td><td>{{ a.year }}</td><td>{{ a.style }}</td><td>{{ a.hall }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty">Ничего не найдено</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Произведений: {{ artworks|length }}</p>
+  </section>
+
+  <aside class="panel">
+    <div class="preview">
+      {% if current and current.image_file %}
+        <img src="/media/{{ current.image_file }}" alt="{{ current.title }}">
+      {% else %}
+        <span class="muted">Нет изображения</span>
+      {% endif %}
+    </div>
+    <h3>{{ 'Редактирование' if current else 'Новая запись' }}</h3>
+    <form method="post" enctype="multipart/form-data"
+          action="{{ '/artworks/%d/update' % current.id if current else '/artworks' }}">
+      <label>Название <input name="title" value="{{ current.title if current else '' }}" required></label>
+      <label>Художник <input name="artist" value="{{ current.artist if current else '' }}" required></label>
+      <div class="row">
+        <label>Год <input name="year" value="{{ current.year if current else '' }}" placeholder="1889"></label>
+        <label>Зал <input name="hall" value="{{ current.hall if current else '' }}"></label>
+      </div>
+      <label>Стиль <input name="style" value="{{ current.style if current else '' }}"></label>
+      <label>Описание <textarea name="description" rows="2">{{ current.description if current else '' }}</textarea></label>
+      <label>Картинка <input type="file" name="image" accept="image/*"></label>
+      <div class="row">
+        <button type="submit">{{ 'Сохранить' if current else 'Добавить' }}</button>
+        {% if current %}<a class="btn" href="/">Новая запись</a>{% endif %}
+      </div>
+    </form>
+    {% if current %}
+    <form method="post" action="/artworks/{{ current.id }}/delete"
+          onsubmit="return confirm('Удалить выбранное произведение?')">
+      <button type="submit" class="danger">Удалить</button>
+    </form>
+    {% endif %}
+  </aside>
+</main>
+
+<div class="bottom">
+  <section class="panel chart">
+    <h4>Активность за 7 дней</h4>
+    {% set peak = [stats|map(attribute='count')|max, 1]|max %}
+    <svg viewBox="0 0 680 130" role="img" aria-label="График активности">
+      {% for s in stats %}
+        {% set h = s.count / peak * 78 %}
+        {% set x = 20 + loop.index0 * 95 %}
+        <rect x="{{ x }}" y="{{ 100 - h }}" width="60" height="{{ h }}" rx="3" fill="#7a5c99"/>
+        <text x="{{ x + 30 }}" y="{{ 95 - h }}" text-anchor="middle" font-size="13" fill="currentColor">{{ s.count }}</text>
+        <text x="{{ x + 30 }}" y="120" text-anchor="middle" font-size="12" fill="currentColor">{{ s.label }}</text>
+      {% endfor %}
+    </svg>
+  </section>
+  <section class="panel">
+    <h4>Журнал активности</h4>
+    <div class="log">
+      {% for l in logs %}<div>[{{ l.created_at.strftime('%d.%m %H:%M:%S') }}] <b>{{ l.action }}</b> {{ l.details }}</div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
